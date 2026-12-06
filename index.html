@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Wallet Simulation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-messages">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% if not current_user %}
+        <!-- Auth Section -->
+        <div id="auth-container" class="card">
+            <div class="logo">
+                <i class="fa-solid fa-wallet"></i>
+                <h2>PaySim Wallet</h2>
+                <small class="badge-py">Powered by Python & Flask</small>
+            </div>
+            
+            <!-- Login Form -->
+            <div id="login-form">
+                <h3>Login to Your Wallet</h3>
+                <form action="/login" method="POST">
+                    <div class="form-group">
+                        <label>User ID</label>
+                        <input type="text" name="user_id" placeholder="Enter ID (e.g. user123)" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" placeholder="Enter Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Register Form -->
+            <div id="signup-form">
+                <h3>Create Account</h3>
+                <form action="/register" method="POST">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="name" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label>User ID</label>
+                        <input type="text" name="user_id" placeholder="user123" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" placeholder="Create Password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Initial Balance (₹)</label>
+                        <input type="number" name="initial_balance" value="5000" min="0" step="0.01" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Register New Account</button>
+                </form>
+            </div>
+        </div>
+
+        {% else %}
+
+        <!-- Dashboard Section -->
+        <div id="dashboard-container">
+            <header>
+                <div class="user-info">
+                    <i class="fa-solid fa-user-circle avatar"></i>
+                    <div>
+                        <h3>{{ current_user.name }}</h3>
+                        <span class="badge">ID: {{ current_user.id }}</span>
+                    </div>
+                </div>
+                <a href="/logout" class="btn btn-secondary logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </header>
+
+            <main>
+                <!-- Balance Card -->
+                <div class="card balance-card">
+                    <div class="balance-info">
+                        <p>Total Balance</p>
+                        <h1>₹ {{ "%.2f"|format(current_user.balance) }}</h1>
+                    </div>
+                    <div class="quick-actions">
+                        <form action="/add_money" method="POST" class="add-money-inline">
+                            <input type="number" name="amount" placeholder="Amount (₹)" min="1" step="0.01" required>
+                            <select name="source">
+                                <option value="UPI / GPay">UPI / GPay</option>
+                                <option value="Net Banking">Net Banking</option>
+                                <option value="Debit Card">Debit Card</option>
+                            </select>
+                            <button type="submit" class="action-btn"><i class="fa-solid fa-plus"></i> Quick Add</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Operations Grid -->
+                <div class="grid">
+                    <!-- Manual Entry Form -->
+                    <div class="card">
+                        <h3><i class="fa-solid fa-pen-to-square"></i> Add Transaction Manually</h3>
+                        <form action="/add_transaction" method="POST">
+                            <div class="form-group">
+                                <label>Transaction Type</label>
+                                <select name="tx_type">
+                                    <option value="CREDIT">Credit (Money Received / Added)</option>
+                                    <option value="DEBIT">Debit (Money Spent / Sent)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Description / Recipient / Source</label>
+                                <input type="text" name="description" placeholder="e.g. Grocery Store, Salary, Rent" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Amount (₹)</label>
+                                <input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select name="category">
+                                    <option value="Food & Dining">Food & Dining</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Bills & Utilities">Bills & Utilities</option>
+                                    <option value="Transfer">Transfer</option>
+                                    <option value="Income">Income</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Entry</button>
+                        </form>
+                    </div>
+
+                    <!-- Transaction History -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-list"></i> Recent Transactions</h3>
+                            <form action="/clear_history" method="POST" style="display:inline;">
+                                <button type="submit" class="btn-text" onclick="return confirm('Clear transaction history?')">Clear</button>
+                            </form>
+                        </div>
+                        <div class="tx-list">
+                            {% if current_user.transactions %}
+                                {% for tx in current_user.transactions[::-1] %}
+                                <div class="tx-item">
+                                    <div class="tx-details">
+                                        <h4>{{ tx.description }}</h4>
+                                        <span>{{ tx.date }} • {{ tx.category }}</span>
+                                    </div>
+                                    <div class="{% if tx.type == 'CREDIT' %}amount-credit{% else %}amount-debit{% endif %}">
+                                        {% if tx.type == 'CREDIT' %}+{% else %}-{% endif %} ₹ {{ "%.2f"|format(tx.amount) }}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="empty-state">No transactions recorded yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
